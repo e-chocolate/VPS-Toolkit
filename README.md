@@ -18,11 +18,12 @@ export non_root_user='normal'
 export ssh_port='22'
 export enable_swap='y'
 export enable_nftables='n'
+export wan_if='eth0'
 
 bash <(curl -L https://github.com/e-chocolate/VPS-Toolkit/raw/master/system-init.sh)
 ```
 
-> Last Updated: 2026-08-13
+> Last Updated: 2026-12-06
 
 ## [System-Wide-Scripts](./system-wide-scripts/README.md)
 
