@@ -19,7 +19,7 @@ print_version() {
   echo "+------------------------------------------------------------------------+"
   echo "|              A script to configure the newly deployed VPS              |"
   echo "+------------------------------------------------------------------------+"
-  echo "|                Version: 1.0.4  Last Updated: 2026-08-13                |"
+  echo "|                Version: 1.0.5  Last Updated: 2026-12-06                |"
   echo "+------------------------------------------------------------------------+"
   echo "|                      https://repos.echocolate.xyz                      |"
   echo "+------------------------------------------------------------------------+"
@@ -38,6 +38,20 @@ detect_os() {
     esac
   else
     os="Unknown"
+  fi
+}
+
+detect_wan_if() {
+  [ -n "${wan_if}" ] && return 0
+  wan_if=$(ip -o -4 route show default 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i == "dev") {print $(i+1); exit}}')
+  if [ -z "${wan_if}" ]; then
+    wan_if=$(ip -o -6 route show default 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i == "dev") {print $(i+1); exit}}')
+  fi
+  if [ -z "${wan_if}" ]; then
+    wan_if="eth0"
+    echo -e "${ERROR} Failed to detect WAN interface, fallback to ${wan_if}."
+  else
+    echo -e "${INFO} Detected WAN interface: ${wan_if}"
   fi
 }
 
@@ -177,12 +191,18 @@ install_nftables() {
   }
 
   [[ "${nftables_docker_mode}" = 'y' ]] && {
+    detect_wan_if
     sed -i '/{docker_vars}/c\
 # ==========================================\
 # 定义网卡变量，方便维护\
 # ==========================================\
-define WAN_IF = "eth0"                    # 网卡名称\
+define WAN_IF = "'"${wan_if}"'"                    # 网卡名称\
 define DOCKER_IFS = { "docker0", "br-*" } # Docker 默认网桥和自定义网桥\n' /etc/nftables.conf
+
+    sed -i '/{docker_rule}/c\
+        # 允许本机 Docker 容器直连宿主机 80/443, QUIC\
+        iifname $DOCKER_IFS tcp dport { 80, 443 } ct state new counter accept\
+        iifname $DOCKER_IFS udp dport 443 ct state new counter accept\n' /etc/nftables.conf
 
     sed -i '/{docker_chain}/c\
     chain docker_defense {\
@@ -213,11 +233,13 @@ define DOCKER_IFS = { "docker0", "br-*" } # Docker 默认网桥和自定义网�
     sed -i 's|\([[:space:]]*\)type filter hook forward priority filter; policy drop;$|\1type filter hook forward priority filter; policy accept;|g' /etc/nftables.conf
   } || {
     sed -i '/{docker_chain}/d' /etc/nftables.conf
+    sed -i '/{docker_rule}/d'  /etc/nftables.conf
     sed -i '/{docker_vars}/d'  /etc/nftables.conf
   }
 
   nft -c -f /etc/nftables.conf
   [ $? -eq 0 ] && {
+    nft flush ruleset
     nft -f /etc/nftables.conf
     systemctl enable nftables
     systemctl restart nftables
@@ -228,8 +250,9 @@ configure_nftables() {
   cat > /etc/nftables.conf <<EOF
 #!/usr/sbin/nft -f
 
-# 清理当前所有规则
-flush ruleset
+# 原子替换默认规则
+table inet filter
+delete table inet filter
 
 {docker_vars}
 table inet filter {
@@ -254,6 +277,7 @@ table inet filter {
         # 开放 SSH 端口
         # tcp dport ${ssh_port} ct state new limit rate 3/minute burst 5 packets counter accept
 
+        {docker_rule}
         # 允许 HTTP (80) 和 HTTPS (443)
         tcp dport { 80, 443 } ct state new counter accept
         # 若启用 HTTP/3 (QUIC)，需额外放行 UDP 443
@@ -285,8 +309,9 @@ configure_nftables_cloudflare() {
   cat > /etc/nftables.conf <<EOF
 #!/usr/sbin/nft -f
 
-# 清理当前所有规则
-flush ruleset
+# 原子替换默认规则
+table inet filter
+delete table inet filter
 
 {docker_vars}
 table inet filter {
@@ -330,6 +355,7 @@ table inet filter {
         ip saddr @cloudflare_v4 udp dport 443 ct state new counter accept
         ip6 saddr @cloudflare_v6 udp dport 443 ct state new counter accept
 
+        {docker_rule}
         {mail_rule}
         # (可选) 记录并限速拦截其他所有非法入站请求
         limit rate 3/minute counter log prefix "nftables-DENIED: " drop
