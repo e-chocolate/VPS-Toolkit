@@ -17,7 +17,7 @@ print_version() {
   echo "+------------------------------------------------------------------------+"
   echo "|                   Scripts to install Nginx on Linux                    |"
   echo "+------------------------------------------------------------------------+"
-  echo "|                Version: 1.0.1  Last Updated: 2026-07-19                |"
+  echo "|                Version: 1.0.2  Last Updated: 2026-12-12                |"
   echo "+------------------------------------------------------------------------+"
   echo "|                      https://repos.echocolate.xyz                      |"
   echo "+------------------------------------------------------------------------+"
@@ -473,7 +473,8 @@ conf_nginx() {
   \cp -a "${Nginx_Parent_PATH}/conf/nginx/enable-php.conf"              /usr/local/nginx/conf/
   \cp -a "${Nginx_Parent_PATH}/conf/nginx/pathinfo.conf"                /usr/local/nginx/conf/
   \cp -a "${Nginx_Parent_PATH}/conf/nginx/nginx.conf"                   /usr/local/nginx/conf/
-  \cp -a "${Nginx_Parent_PATH}/conf/nginx/proxy.conf"                   /usr/local/nginx/conf/proxy/
+  \cp -a "${Nginx_Parent_PATH}/conf/nginx/fail2ban.conf"                /usr/local/nginx/conf/
+  \cp -a "${Nginx_Parent_PATH}/conf/nginx/proxy/."                      /usr/local/nginx/conf/proxy/
   \cp -a "${Nginx_Parent_PATH}/conf/nginx/ngx_http_lua_module.conf"     /usr/local/nginx/conf/module/lua.conf
   [ "$nginx_proxy_apache" = 'y' ] && conf_apache || fastcgi
 
@@ -529,6 +530,7 @@ EOF
   }
   sed -i "s|root  {websites_path};|root  ${websites_path};|g" /usr/local/nginx/conf/nginx.conf
   sed -i "s|{web_logs_path}|${web_logs_path}|g" /usr/local/nginx/conf/nginx.conf
+  sed -i "s|{web_logs_path}|${web_logs_path}|g" /usr/local/nginx/conf/fail2ban.conf
   # 404
   echo '<html>
 <head><title>404 Not Found</title></head>

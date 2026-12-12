@@ -12,6 +12,7 @@ ERROR="\e[0;31m[ERROR]\e[0m"
 
 jail_path='/etc/fail2ban/jail.d'
 filter_path='/etc/fail2ban/filter.d'
+nginx_log_dir="${nginx_logs_path:-/usr/local/nginx/logs}"
 
 print_version() {
   clear
@@ -85,7 +86,7 @@ EOF
 [Definition]
 datepattern = %%Y-%%m-%%dT%%H:%%M:%%S%%z
 # 匹配登录接口失败（需要应用层返回特定状态码）
-failregex = ^IP:<HOST>[^,]*,Time:[^,]*,Request:"(?:GET|POST|HEAD)\s+?(?:/wp-login\.php|/admin|/login|/user/login|/auth|/signin|/api/login)(?:[/\s?][^"]*)?",Referer:"[^"]*",Status:(?:401|403|404|429|500),Bytes:[\d\.-]+,IPChain:"[^"]*",UserAgent:"[^"]*",RT:\[[\d\.-]+\],UCT:\[[\d\.-]+\],UHT:\[[\d\.-]+\],URT:\[[\d\.-]+\]
+failregex = ^IP:<HOST>[^,]*,Time:[^,]*,Request:"(?:GET|POST|HEAD)\s+?(?:/wp-admin|/wp-login\.php|/admin|/login|/user/login|/auth|/signin|/api/login)(?:[/\s?][^"]*)?",Referer:"[^"]*",Status:(?:401|403|404|429|500),Bytes:[\d\.-]+,IPChain:"[^"]*",UserAgent:"[^"]*",RT:\[[\d\.-]+\],UCT:\[[\d\.-]+\],UHT:\[[\d\.-]+\],URT:\[[\d\.-]+\]
 ignoreregex =
 EOF
 
@@ -128,7 +129,7 @@ failregex =
   ^IP:<HOST>[^,]*,Time:[^,]*,Request:"(?:GET|POST|HEAD)\s+[^"]*",Referer:"[^"]*",Status:429,Bytes:[\d\.-]+,IPChain:"[^"]*",UserAgent:"[^"]*",RT:\[[\d\.-]+\],UCT:\[[\d\.-]+\],UHT:\[[\d\.-]+\],URT:\[[\d\.-]+\]
 
   # [C] Login failed
-  ^IP:<HOST>[^,]*,Time:[^,]*,Request:"(?:GET|POST|HEAD)\s+?(?:/wp-login\.php|/admin|/login|/user/login|/auth|/signin|/api/login)(?:[/\s?][^"]*)?",Referer:"[^"]*",Status:(?:401|403|404|429|500),Bytes:[\d\.-]+,IPChain:"[^"]*",UserAgent:"[^"]*",RT:\[[\d\.-]+\],UCT:\[[\d\.-]+\],UHT:\[[\d\.-]+\],URT:\[[\d\.-]+\]
+  ^IP:<HOST>[^,]*,Time:[^,]*,Request:"(?:GET|POST|HEAD)\s+?(?:/wp-admin|/wp-login\.php|/admin|/login|/user/login|/auth|/signin|/api/login)(?:[/\s?][^"]*)?",Referer:"[^"]*",Status:(?:401|403|404|429|500),Bytes:[\d\.-]+,IPChain:"[^"]*",UserAgent:"[^"]*",RT:\[[\d\.-]+\],UCT:\[[\d\.-]+\],UHT:\[[\d\.-]+\],URT:\[[\d\.-]+\]
 
   # [D] Sensitive Files (Locked to 404/403/400)
   ^IP:<HOST>[^,]*,Time:[^,]*,Request:"(?:GET|POST|HEAD)\s+[^"]*?(?i:/\.git|/\.env|/\.bak|/\.sql|/\.log|/wp-config|/config\.php|/\.htaccess|/\.htpasswd|/admin|/phpmyadmin|/manager|/console|/\.svn|/\.DS_Store|/backup|/db|/database|/\.idea|/\.vscode)(?:[/\s?][^"]*)?",Referer:"[^"]*",Status:(?:404|403|400),Bytes:[\d\.-]+,IPChain:"[^"]*",UserAgent:"[^"]*",RT:\[[\d\.-]+\],UCT:\[[\d\.-]+\],UHT:\[[\d\.-]+\],URT:\[[\d\.-]+\]
@@ -192,9 +193,9 @@ enabled   = true
 port      = http,https
 filter    = nginx-all-in-one
 backend   = pyinotify
-logpath   = /home/wwwlogs/nginx_access.log
-            /home/wwwlogs/nginx_error.log
-            /home/wwwlogs/nginx_login.log
+logpath   = ${nginx_log_dir}/nginx_access.log
+            ${nginx_log_dir}/nginx_error.log
+            ${nginx_log_dir}/nginx_login.log
 # 1小时内尝试3次则封禁24小时
 maxretry  = 3
 findtime  = 1h
