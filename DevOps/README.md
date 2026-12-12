@@ -158,6 +158,8 @@ sudo su
 export sshd_jail='y'
 export nginx_jail='y'
 export mail_jail='y'
+# Set this to the same log directory used when installing Nginx; defaults to /usr/local/nginx/logs.
+export nginx_logs_path='/usr/local/nginx/logs'
 
 ./scripts/fail2ban.sh 
 ```

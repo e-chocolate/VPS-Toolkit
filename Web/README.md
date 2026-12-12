@@ -41,7 +41,7 @@ export maxmind_license_key=''
 ./scripts/nginx.sh
 ```
 
-> Last Updated: 2026-07-19
+> Last Updated: 2026-12-12
 
 ## PHP
 
